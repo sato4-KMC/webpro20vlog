@@ -1,0 +1,175 @@
+<!-- views/index.ejs -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ブログ一覧</title>
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --primary:#2563eb;
+      --primary-ghost:rgba(37,99,235,0.08);
+      --radius:16px;
+      --shadow:0 10px 30px rgba(0,0,0,.06);
+      --shadow-sm:0 6px 16px rgba(0,0,0,.05);
+      --border:#eef0f4;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:var(--bg);
+    }
+    .container{
+      max-width:1100px;
+      margin:24px auto 56px;
+      padding:0 16px;
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter:saturate(1.2) blur(6px);
+      background:rgba(247,247,251,.75);
+      border-bottom:1px solid var(--border);
+    }
+    .header-inner{
+      max-width:1100px; margin:0 auto; padding:12px 16px;
+      display:flex; gap:16px; align-items:center;
+    }
+    .logo{
+      font-weight:700; letter-spacing:.2px;
+    }
+    .searchbar{
+      display:flex; gap:8px; align-items:center;
+      margin-left:auto; width:min(520px, 100%);
+    }
+    .input, .button{
+      height:42px; border-radius:10px; border:1px solid var(--border);
+      font-size:14px;
+    }
+    .input{
+      flex:1; padding:0 12px; background:#fff; outline:none;
+    }
+    .button{
+      padding:0 14px; cursor:pointer; background:var(--primary);
+      color:#fff; border:none; font-weight:600;
+      box-shadow:var(--shadow-sm);
+    }
+    .button.ghost{
+      background:var(--primary-ghost);
+      color:var(--primary); border:1px solid rgba(37,99,235,.2);
+    }
+    .grid{
+      display:grid; gap:20px;
+      grid-template-columns: repeat(12, 1fr);
+      margin-top:24px;
+    }
+    /* 左：新規投稿フォーム（4col）、中央：一覧（8col） */
+    .col-form{grid-column: span 4}
+    .col-list{grid-column: span 8}
+    @media (max-width: 960px){
+      .col-form, .col-list{grid-column: 1 / -1}
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .card .section{
+      padding:18px 18px;
+      border-bottom:1px solid var(--border);
+    }
+    .card .section:last-child{border-bottom:none}
+    .card h2, .card h3{margin:0 0 10px}
+    .muted{color:var(--muted)}
+    .stack{display:flex; flex-direction:column; gap:12px}
+    .two{
+      display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    }
+    @media (max-width:560px){ .two{grid-template-columns:1fr} }
+    .list{display:grid; gap:14px}
+    .post{
+      padding:14px; border-radius:12px; border:1px solid var(--border);
+      background:#fff;
+    }
+    .post-title{font-weight:700; margin:0 0 6px}
+    .post-meta{font-size:12px; color:var(--muted); margin-bottom:8px}
+    .empty{
+      padding:22px; text-align:center; color:var(--muted);
+      border:1px dashed var(--border); border-radius:12px; background:#fff;
+    }
+    footer{margin-top:28px; text-align:center; color:var(--muted); font-size:12px}
+  </style>
+</head>
+<body>
+  <!-- ヘッダー（検索バー） -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">Blog</div>
+      <!-- header 内のフォームだけ差し替え -->
+      <form class="searchbar" action="/search" method="post">
+        <input class="input" type="search" name="q" placeholder="キーワードで検索" />
+        <button class="button" type="submit">検索</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <!-- 新しいブログ投稿（フォームの見た目だけ。JS/処理はお任せ） -->
+      <section class="col-form">
+        <div class="card">
+          <div class="section">
+            <h2>新しい投稿</h2>
+            <p class="muted">「タイトル」「投稿日」「内容」を入力して追加</p>
+          </div>
+          <div class="section">
+            <form class="stack" action="/post" method="post">
+              <input class="input" name="title" type="text" placeholder="タイトル" required />
+              <textarea class="input" name="description" rows="6" placeholder="内容（本文）" style="padding:10px; resize:vertical;"></textarea>
+              <button class="button" type="submit">追加</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ブログ一覧 -->
+      <section class="col-list">
+        <div class="card">
+          <div class="section">
+            <h2>投稿一覧</h2>
+            <p class="muted">これまでに投稿したブログ</p>
+          </div>
+          <div class="section">
+            <% if (Array.isArray(vlogs) && vlogs.length) { %>
+              <div class="list">
+                <% vlogs.forEach(function(post){ %>
+                  <article class="post">
+                    <h3 class="post-title"><%= post.title %></h3>
+                    <div class="post-meta">
+                      投稿日: 
+                      <%= (post.postAt instanceof Date) 
+                            ? post.postAt.toISOString().slice(0,10) 
+                            : String(post.postAt ?? '').slice(0,10) %>
+                    </div>
+                    <div><%= post.description %></div>
+                  </article>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <div class="empty">まだ投稿がありません</div>
+            <% } %>
+          </div>
+        </div>
+        <footer>© <%= new Date().getFullYear() %> Blog</footer>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
